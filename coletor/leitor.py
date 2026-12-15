@@ -167,6 +167,7 @@ def ler(caminho, guris):
                 break
         if a == v:
             st[v]["suicidios"] += 1
+            st[v]["mortesPropriaGranada"] += arma == "hegrenade" or arma in FOGO
         elif a and e["attacker_team_num"] == e["user_team_num"]:
             st[a]["tk"] += 1
         elif a:

@@ -318,6 +318,7 @@ function abaJogadores(lista, partidas) {
          grupo("🤡 Vergonha alheia", [
             ["Dano em aliado", s.danoAliado], ["Aliados mortos", s.tk], ["Dano em si mesmo", s.danoProprio],
             ["Suicídios", s.suicidios], ["Primeiro a morrer", s.primeiraMorte], ["Morreu cego", s.morreuCego],
+            ["Morreu na própria granada", s.mortesPropriaGranada],
             ["Morreu na faca", s.mortesFaca], ["Morreu no zeus", s.mortesZeus], ["Morreu na C4", s.mortesBomba],
             ["Golpes de faca", s.facadasNoVento], ["Tiros dados", s.tiros],
             ["Tiros por acerto", s.acertos ? num(s.tiros / s.acertos, 1) : "–"]]),
