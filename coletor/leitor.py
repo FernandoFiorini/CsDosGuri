@@ -114,6 +114,8 @@ def ler(caminho, guris):
     st = defaultdict(novo)
     armas = defaultdict(Counter)
     cegou_quem = defaultdict(Counter)
+    feriu_quem = defaultdict(Counter)
+    matou_quem = defaultdict(Counter)  # só aliados
 
     # ---------- Cegueira ----------
     cegueiras = defaultdict(list)  # vítima -> [(início, fim, autor, é aliado)]
@@ -171,6 +173,7 @@ def ler(caminho, guris):
             st[v]["mortesPropriaGranada"] += arma == "hegrenade" or arma in FOGO
         elif a and e["attacker_team_num"] == e["user_team_num"]:
             st[a]["tk"] += 1
+            matou_quem[a][v] += 1
         elif a:
             k = st[a]
             k["kills"] += 1
@@ -253,6 +256,7 @@ def ler(caminho, guris):
             st[a]["danoProprio"] += dano
         elif e["attacker_team_num"] == e["user_team_num"]:
             st[a]["danoAliado"] += dano
+            feriu_quem[a][v] += dano
             st[v]["danoDeAliado"] += dano
         else:
             st[a]["dano"] += dano
@@ -305,6 +309,8 @@ def ler(caminho, guris):
             "stats": d,
             "armas": dict(armas[s].most_common()),
             "cegouQuem": juntar(cegou_quem[s], guris),
+            "feriuQuem": juntar(feriu_quem[s], guris),
+            "matouQuem": juntar(matou_quem[s], guris),
         }
     partida = {
         "id": hashlib.sha1(impressao.encode()).hexdigest()[:12],

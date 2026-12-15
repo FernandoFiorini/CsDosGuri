@@ -5,7 +5,7 @@ const INTERVALO_BUSCA = 60000;
 const ABAS = [
    ["placar", "📊 Placar"],
    ["titulos", "🏆 Títulos"],
-   ["flashes", "💡 Flashes"],
+   ["loucura", "🤪 Loucura"],
    ["jogadores", "👥 Jogadores"],
    ["partidas", "🕒 Partidas"],
 ];
@@ -68,7 +68,7 @@ const kd = s => s.kills / Math.max(s.mortes, 1);
 function somar(partidas) {
    return guris.map(g => {
       const s = { partidas: 0, vitorias: 0, derrotas: 0, empates: 0 };
-      const armas = {}, cegouQuem = {};
+      const armas = {}, cegouQuem = {}, feriuQuem = {}, matouQuem = {};
       const juntar = (destino, origem) => {
          for (const [k, v] of Object.entries(origem)) destino[k] = (destino[k] || 0) + v;
       };
@@ -80,8 +80,11 @@ function somar(partidas) {
          juntar(s, j.stats);
          juntar(armas, j.armas);
          juntar(cegouQuem, j.cegouQuem);
+         /* Partidas lidas antes de existir esse dado não têm os dois campos. */
+         juntar(feriuQuem, j.feriuQuem || {});
+         juntar(matouQuem, j.matouQuem || {});
       }
-      return { ...g, s: comZero(s), armas, cegouQuem };
+      return { ...g, s: comZero(s), armas, cegouQuem, feriuQuem, matouQuem };
    }).filter(g => g.s.partidas > 0);
 }
 
@@ -233,42 +236,108 @@ function linhaTitulo(t, lista) {
 function abaTitulos(lista) {
    const grupo = (tipo, nome) => cartao(nome, el("ul", "titulos",
       ...TITULOS.filter(t => t.tipo === tipo).map(t => linhaTitulo(t, lista))));
-   return [el("div", "titulos-grupos", grupo("gloria", "Glória"), grupo("vergonha", "Vergonha"))];
+   return [el("div", "dupla", grupo("gloria", "Glória"), grupo("vergonha", "Vergonha"))];
 }
 
-/* ---------- Flashes ---------- */
+/* ---------- Loucura ---------- */
 
-function abaFlashes(lista) {
+function linhaLoucura(nome, desc, valor, detalhe) {
+   return el("li", "", el("div", "", el("h3", "", nome), el("p", "", desc)),
+      el("div", "titulo-dono", el("strong", "", valor), el("p", "", detalhe)));
+}
+
+function rankingLoucura(lista) {
+   const linhas = lista.map(g => ({
+      g, pontos: PONTOS_LOUCURA.reduce((t, [, pts, qtd]) => t + pts * qtd(g.s), 0) / g.s.partidas,
+   })).sort((a, b) => b.pontos - a.pontos);
+   const maior = Math.max(1, linhas[0].pontos);
+   const tabela = el("table", "",
+      cabecalho(["Guri", "Loucura por partida", "Aliados mortos", "Dano em aliado", "Aliados cegos", "Cegou a si mesmo", "Mortes ridículas"]),
+      el("tbody", "", ...linhas.map(({ g, pontos }) => {
+         const barra = el("span", "barra");
+         barra.style.width = 100 * pontos / maior + "%";
+         return el("tr", "", el("td", "", botaoGuri(g)),
+            el("td", "", el("div", "taxa", el("span", "trilho", barra), el("strong", "", num(pontos, 1)))),
+            ...[g.s.tk, g.s.danoAliado, g.s.cegouAliado, g.s.cegouSi, mortesRidiculas(g.s)].map(v => el("td", "", num(v))));
+      })));
+   return cartao("Ranking da loucura", rolagem(tabela),
+      nota("Pontos: " + PONTOS_LOUCURA.map(([nome, pts]) => `${nome} ${pts}`).join(", ") + "."));
+}
+
+function cartaoRecordes(partidas) {
+   const atuacoes = partidas.flatMap(p => guris.filter(g => p.jogadores[g.id])
+      .map(g => ({ p, g, s: comZero(p.jogadores[g.id].stats) })));
+   const linhas = RECORDES.map(r => {
+      const casas = r.casas ?? 0;
+      const ranking = atuacoes.map(a => ({ ...a, v: r.valor(a.s) })).filter(a => a.v > 0)
+         .sort((a, b) => (r.menor ? a.v - b.v : b.v - a.v));
+      if (!ranking.length) return linhaLoucura(r.nome, r.desc, "Vago", "");
+      const { p, v } = ranking[0];
+      const marca = `${num(v, casas)} ${v === 1 && r.um || r.unidade}`;
+      const donos = [...new Set(ranking.filter(a => num(a.v, casas) === num(v, casas)).map(a => a.g.nome))];
+      if (donos.length > 1) return linhaLoucura(r.nome, r.desc, donos.join(" e "), marca);
+      const dia = new Date(p.data).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      return linhaLoucura(r.nome, r.desc, donos[0], `${marca}, ${nomeMapa(p.mapa)} ${dia}`);
+   });
+   return cartao("Numa partida só", el("ul", "titulos", ...linhas));
+}
+
+function cartaoContas(lista) {
+   return cartao("Contas que ninguém pediu", el("ul", "titulos", ...CONTAS.map(c => {
+      const total = lista.reduce((t, g) => t + c.valor(g.s), 0);
+      const maior = Math.max(...lista.map(g => c.valor(g.s)));
+      const culpados = lista.filter(g => c.valor(g.s) === maior).map(g => g.nome).join(" e ");
+      const parte = total > 0 ? `Maior culpa: ${culpados} (${num(100 * maior / total)}%)` : "";
+      return linhaLoucura(c.nome, c.desc, c.texto(total), parte);
+   })));
+}
+
+/* Guri na linha, aliado na coluna. valor(g, id) pinta a célula; texto(g, id) é o que aparece. */
+function matrizAliados(lista, canto, valor, texto = (g, id) => num(valor(g, id))) {
+   const alvos = [...lista.map(g => [g.id, g.nome]), ["outros", "Aleatórios"]];
+   const maior = Math.max(1, ...lista.flatMap(g => alvos.map(([id]) => valor(g, id))));
+   return rolagem(el("table", "matriz",
+      cabecalho([canto, ...alvos.map(a => a[1])]),
+      el("tbody", "", ...lista.map(g => el("tr", "", el("td", "", botaoGuri(g)), ...alvos.map(([id]) => {
+         if (id === g.id) return el("td", "proprio", "–");
+         const td = el("td", "", texto(g, id));
+         td.style.backgroundColor = `rgba(224, 108, 80, ${0.6 * valor(g, id) / maior})`;
+         return td;
+      }))))));
+}
+
+function cartaoFlashes(lista) {
    const saldo = s => s.cegouInimigo - s.cegouAliado - s.cegouSi;
-   const resumo = el("table", "",
-      cabecalho(["Guri", "Flashes", "Inimigos cegos", "Aliados cegos", "A si mesmo", "Saldo", "Aliado cego (seg)", "Assists de flash"]),
+   const tabela = el("table", "",
+      cabecalho(["Guri", "Flashes", "Inimigos cegos", "Aliados cegos", "A si mesmo", "Saldo", "Assists de flash"]),
       el("tbody", "", ...[...lista].sort((a, b) => saldo(b.s) - saldo(a.s)).map(g => {
          const n = saldo(g.s);
          return el("tr", "",
             el("td", "", botaoGuri(g)), el("td", "", num(g.s.flashes)), el("td", "", num(g.s.cegouInimigo)),
             el("td", "", num(g.s.cegouAliado)), el("td", "", num(g.s.cegouSi)),
             el("td", n < 0 ? "ruim" : "bom", (n > 0 ? "+" : "") + num(n)),
-            el("td", "", num(g.s.cegouAliadoSeg)), el("td", "", num(g.s.assistsFlash)));
+            el("td", "", num(g.s.assistsFlash)));
       })));
+   return cartao("Quem sabe jogar flash?", rolagem(tabela),
+      nota("Saldo: inimigos cegados menos aliados e a si mesmo. Só conta cegueira de 1 segundo ou mais."));
+}
 
-   const alvos = [...lista.map(g => [g.id, g.nome]), ["outros", "Aleatórios"]];
-   const maior = Math.max(1, ...lista.flatMap(g => alvos.map(([id]) => g.cegouQuem[id] || 0)));
-   const matriz = el("table", "matriz",
-      cabecalho(["Quem jogou", ...alvos.map(a => a[1])]),
-      el("tbody", "", ...lista.map(g => el("tr", "", el("td", "", botaoGuri(g)), ...alvos.map(([id]) => {
-         if (id === g.id) return el("td", "proprio", "–");
-         const n = g.cegouQuem[id] || 0;
-         const td = el("td", "", num(n));
-         td.style.backgroundColor = `rgba(224, 108, 80, ${0.6 * n / maior})`;
-         return td;
-      })))));
-
+function abaLoucura(lista, partidas) {
+   const comFogoAmigo = partidas.filter(p => Object.values(p.jogadores).some(j => j.feriuQuem)).length;
    return [
-      cartao("Quem sabe jogar flash?", rolagem(resumo),
-         nota("Saldo: inimigos cegados menos aliados e a si mesmo. Só conta cegueira de 1 segundo ou mais.")),
-      cartao("Quem cegou quem no próprio time", rolagem(matriz),
-         nota("Cada linha mostra os aliados que aquele guri cegou. Quanto mais forte a cor, mais processo.")),
-   ];
+      rankingLoucura(lista),
+      el("div", "dupla mesma-altura", cartaoRecordes(partidas), el("div", "",
+         cartaoContas(lista),
+         cartao("Quem cegou quem", matrizAliados(lista, "Quem jogou", (g, id) => g.cegouQuem[id] || 0)))),
+      comFogoAmigo ? cartao("Quem atirou em quem no próprio time",
+         matrizAliados(lista, "Quem atirou", (g, id) => g.feriuQuem[id] || 0, (g, id) => {
+            const mortes = g.matouQuem[id] || 0;
+            return num(g.feriuQuem[id] || 0) + (mortes ? ` (matou ${num(mortes)}x)` : "");
+         }),
+         nota("Dano causado em cada aliado."
+            + (comFogoAmigo < partidas.length ? ` Disponível em ${comFogoAmigo} das ${partidas.length} partidas.` : ""))) : null,
+      cartaoFlashes(lista),
+   ].filter(Boolean);
 }
 
 /* ---------- Jogadores ---------- */
@@ -276,21 +345,14 @@ function abaFlashes(lista) {
 function abaJogadores(lista, partidas) {
    const g = lista.find(x => x.id === jogadorAberto) || lista[0];
    const s = g.s;
+   const saldo = x => `${num(x.vitorias)}V ${num(x.derrotas)}D ${num(x.empates)}E`;
+
    const escolha = el("div", "escolha", ...lista.map(x => {
-      const b = el("button", "aba" + (x === g ? " ativa" : ""), x.nome);
+      const b = el("button", x === g ? "ativa" : "",
+         el("strong", "", x.nome), el("span", "", `${num(kd(x.s), 2)} de K/D`), el("span", "", saldo(x.s)));
       b.setAttribute("aria-pressed", x === g);
       b.onclick = () => { jogadorAberto = x.id; desenhar(); };
       return b;
-   }));
-
-   const grupo = (titulo, itens) => cartao(titulo, el("dl", "lista", ...itens.map(([r, v]) =>
-      el("div", "", el("dt", "", r), el("dd", "", typeof v === "number" ? num(v) : v)))));
-
-   const armas = Object.entries(g.armas).sort((a, b) => b[1] - a[1]).slice(0, 8);
-   const barras = el("div", "barras", ...armas.map(([a, n]) => {
-      const b = el("span", "barra");
-      b.style.width = 100 * n / armas[0][1] + "%";
-      return el("div", "barra-linha", el("span", "", ARMAS[a] || a), el("span", "trilho", b), el("strong", "", num(n)));
    }));
 
    const forma = el("div", "forma", ...partidas.filter(p => p.jogadores[g.id]).slice(0, 10).map(p => {
@@ -298,42 +360,61 @@ function abaJogadores(lista, partidas) {
       const d = el("span", "ponto " + j.resultado, j.resultado);
       d.title = `${nomeMapa(p.mapa)} ${j.placar.join(" x ")}`;
       return d;
-   }), el("span", "nota", "mais recente primeiro"));
+   }));
+
+   const ganhos = clutches(s, "G");
+   const resumo = el("section", "card",
+      el("div", "perfil-topo", el("h2", "", g.nome), el("span", "nota", "Últimas partidas"), forma),
+      el("div", "blocos",
+         bloco(num(kd(s), 2), "K/D", `${num(s.kills)} / ${num(s.mortes)} / ${num(s.assists)}`),
+         bloco(num(s.dano / s.rounds), "ADR", plural(s.rounds, "round", "rounds")),
+         bloco(num(s.kills ? 100 * s.hs / s.kills : 0) + "%", "headshot", `${num(s.hs)} kills na cabeça`),
+         bloco(num(100 * s.vitorias / s.partidas) + "%", "vitórias", saldo(s)),
+         bloco(num(ganhos), ganhos === 1 ? "clutch ganho" : "clutches ganhos", `de ${num(ganhos + clutches(s, "P"))} tentados`),
+         bloco(num(s.mvps), "MVPs", plural(s.partidas, "partida", "partidas"))));
+
+   const coluna = (titulo, itens) => el("div", "", el("h3", "", titulo),
+      el("dl", "lista", ...itens.map(([r, v]) =>
+         el("div", v ? "" : "zero", el("dt", "", r), el("dd", "", typeof v === "number" ? num(v) : v)))));
+   const numeros = cartao("Números", el("div", "numeros",
+      coluna("Rounds", [
+         ["Primeira kill", s.primeiraKill], ["Primeiro a morrer", s.primeiraMorte], ["3 kills", s.multi3],
+         ["4 kills", s.multi4], ["Aces", s.multi5], ["Bombas plantadas", s.plants],
+         ["Bombas desarmadas", s.defuses], ["Tiros dados", s.tiros],
+         ["Tiros por acerto", s.acertos ? num(s.tiros / s.acertos, 1) : 0], ["Golpes de faca", s.facadasNoVento]]),
+      coluna("Kills especiais", [
+         ["Sniper", s.killsSniper], ["Noscope", s.killsNoscope], ["Pela smoke", s.killsFumaca],
+         ["Pela parede", s.killsParede], ["Cego", s.killsCego], ["Pulando", s.killsPulando],
+         ["Granada ou fogo", s.killsGranada], ["Faca", s.killsFaca], ["Zeus", s.killsZeus]]),
+      coluna("Granadas", [
+         ["Flashes", s.flashes], ["Inimigos cegados", s.cegouInimigo], ["Aliados cegados", s.cegouAliado],
+         ["Cegou a si mesmo", s.cegouSi], ["Cegado por aliado", s.cegadoPorAliado], ["Smokes", s.smokes],
+         ["HEs", s.hes], ["Dano de HE", s.danoHe], ["Molotovs", s.molotovs], ["Dano de fogo", s.danoFogo]]),
+      coluna("Vacilos", [
+         ["Dano em aliado", s.danoAliado], ["Aliados mortos", s.tk], ["Dano em si mesmo", s.danoProprio],
+         ["Granadas no caixão", s.granadasNoCaixao], ["Morreu cego", s.morreuCego],
+         ["Cego por aliado", s.morreuCegoPorAliado], ["Na própria granada", s.mortesPropriaGranada],
+         ["Morreu na faca", s.mortesFaca], ["Morreu no zeus", s.mortesZeus], ["Morreu na C4", s.mortesBomba]])));
+
+   const armas = Object.entries(g.armas).sort((a, b) => b[1] - a[1]).slice(0, 6);
+   const barras = el("div", "", ...armas.map(([a, n]) => {
+      const b = el("span", "barra");
+      b.style.width = 100 * n / armas[0][1] + "%";
+      return el("div", "barra-linha", el("span", "", ARMAS[a] || a), el("span", "trilho", b), el("strong", "", num(n)));
+   }));
+   const porTamanho = el("div", "clutches", ...[1, 2, 3, 4, 5].map(n => {
+      const ganhou = s["clutchG" + n], total = ganhou + s["clutchP" + n];
+      return el("div", total ? "" : "zero", el("span", "", "1x" + n),
+         el("strong", "", total ? `${num(ganhou)} de ${num(total)}` : "–"));
+   }));
 
    return [
-      escolha,
-      cartao(g.nome, el("div", "blocos",
-         bloco(num(kd(s), 2), "K/D", `${num(s.kills)} / ${num(s.mortes)} / ${num(s.assists)}`),
-         bloco(num(s.dano / s.rounds), "de ADR", `${num(s.rounds)} rounds`),
-         bloco(num(s.kills ? 100 * s.hs / s.kills : 0) + "%", "de headshot"),
-         bloco(`${num(s.vitorias)}V ${num(s.derrotas)}D`, "resultados", s.empates ? plural(s.empates, "empate", "empates") : "")), forma),
-      cartaoMapas("🗺️ Vitórias por mapa", partidas, p => p.jogadores[g.id]),
-      el("div", "colunas",
-         grupo("💡 Flash e granada", [
-            ["Flashes jogadas", s.flashes], ["Inimigos cegados", s.cegouInimigo], ["Aliados cegados", s.cegouAliado],
-            ["Cegou a si mesmo", s.cegouSi], ["Cegado por aliado", s.cegadoPorAliado],
-            ["Morreu cego por aliado", s.morreuCegoPorAliado], ["Smokes", s.smokes], ["HEs", s.hes],
-            ["Molotovs", s.molotovs], ["Dano de HE", s.danoHe], ["Dano de fogo", s.danoFogo],
-            ["Granadas no caixão", s.granadasNoCaixao]]),
-         grupo("🤡 Vergonha alheia", [
-            ["Dano em aliado", s.danoAliado], ["Aliados mortos", s.tk], ["Dano em si mesmo", s.danoProprio],
-            ["Suicídios", s.suicidios], ["Primeiro a morrer", s.primeiraMorte], ["Morreu cego", s.morreuCego],
-            ["Morreu na própria granada", s.mortesPropriaGranada],
-            ["Morreu na faca", s.mortesFaca], ["Morreu no zeus", s.mortesZeus], ["Morreu na C4", s.mortesBomba],
-            ["Golpes de faca", s.facadasNoVento], ["Tiros dados", s.tiros],
-            ["Tiros por acerto", s.acertos ? num(s.tiros / s.acertos, 1) : "–"]]),
-         grupo("👑 Jogadas", [
-            ["Primeira kill do round", s.primeiraKill], ["Rounds com 3 kills", s.multi3], ["Rounds com 4 kills", s.multi4],
-            ["Aces", s.multi5], ["MVPs", s.mvps], ["Kills de sniper", s.killsSniper], ["Kills na faca", s.killsFaca], ["Kills de zeus", s.killsZeus],
-            ["Noscopes", s.killsNoscope], ["Pela smoke", s.killsFumaca], ["Pela parede", s.killsParede],
-            ["Matou cego", s.killsCego], ["Matou pulando", s.killsPulando],
-            ["Bombas plantadas", s.plants], ["Bombas desarmadas", s.defuses]]),
-         grupo("Clutches ganhos", [
-            ["Total", clutches(s, "G"), clutches(s, "P")],
-            ...[1, 2, 3, 4, 5].map(n => ["1x" + n, s["clutchG" + n], s["clutchP" + n]]),
-         ].map(([rotulo, ganhos, perdidos]) =>
-            [rotulo, ganhos + perdidos ? `${num(ganhos)} de ${num(ganhos + perdidos)}` : "–"])),
-         cartao("🔫 Kills por arma", armas.length ? barras : nota("Nenhuma kill ainda. Força."))),
+      escolha, resumo, numeros,
+      el("div", "dupla",
+         cartaoMapas("Vitórias por mapa", partidas, p => p.jogadores[g.id]),
+         el("div", "",
+            cartao("Kills por arma", armas.length ? barras : nota("Nenhuma kill ainda. Força.")),
+            cartao("Clutches ganhos", porTamanho))),
    ];
 }
 
@@ -366,7 +447,7 @@ function abaPartidas(_, partidas) {
 
 /* ---------- Tela ---------- */
 
-const PAGINAS = { placar: abaPlacar, titulos: abaTitulos, flashes: abaFlashes, jogadores: abaJogadores, partidas: abaPartidas };
+const PAGINAS = { placar: abaPlacar, titulos: abaTitulos, loucura: abaLoucura, jogadores: abaJogadores, partidas: abaPartidas };
 
 function desenhar() {
    const pedida = location.hash.slice(1);
