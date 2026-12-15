@@ -20,6 +20,7 @@ NOMES_GRANADA = {
     "Flashbang", "Smoke Grenade", "High Explosive Grenade",
     "Molotov", "Incendiary Grenade", "Decoy Grenade",
 }
+SNIPERS = {"awp", "ssg08", "scar20", "g3sg1"}
 FOGO = {"inferno", "molotov", "incgrenade"}
 
 
@@ -178,8 +179,9 @@ def ler(caminho, guris):
             k["killsFaca"] += eh_faca(arma)
             k["killsZeus"] += arma == "taser"
             k["killsAwp"] += arma == "awp"
+            k["killsSniper"] += arma in SNIPERS
             k["killsGranada"] += arma == "hegrenade" or arma in FOGO
-            k["killsNoscope"] += bool(e["noscope"]) and arma in ("awp", "ssg08", "scar20", "g3sg1")
+            k["killsNoscope"] += bool(e["noscope"]) and arma in SNIPERS
             k["killsFumaca"] += bool(e["thrusmoke"])
             k["killsParede"] += (e["penetrated"] or 0) > 0
             k["killsCego"] += bool(e["attackerblind"])
@@ -198,6 +200,30 @@ def ler(caminho, guris):
         for n in por_round.values():
             if n >= 3:
                 st[a][f"multi{min(n, 5)}"] += 1
+
+    # ---------- Clutches: ficou sozinho contra 1 ou mais (clutchG3 = ganhou um 1x3) ----------
+    vivos = defaultdict(lambda: {2: set(), 3: set()})
+    for l in p.parse_ticks(["is_alive", "team_num"], ticks=largadas).to_dict("records"):
+        s = sid(l["steamid"])
+        if s and l["is_alive"] and l["team_num"] in (2, 3):
+            vivos[round_de(l["tick"])][int(l["team_num"])].add(s)
+    # Quem cai do jogo também deixa o time com um a menos.
+    saidas = defaultdict(set)
+    for e in mortes + validos(eventos("player_disconnect")):
+        saidas[e["tick"]].add(sid(e["user_steamid"]))
+    sozinho = set()  # (round, time): cada lado só conta uma vez, quando fica com um
+    for tick in sorted(saidas):
+        r = round_de(tick)
+        if tick > fins[r]:
+            continue
+        for lado in vivos[r].values():
+            lado -= saidas[tick]
+        for time in (2, 3):
+            contra = len(vivos[r][5 - time])
+            if len(vivos[r][time]) == 1 and contra and (r, time) not in sozinho:
+                sozinho.add((r, time))
+                ganhou = rounds[r][1] == ("T" if time == 2 else "CT")
+                st[next(iter(vivos[r][time]))][f"clutch{'G' if ganhou else 'P'}{min(contra, 5)}"] += 1
 
     # ---------- Granadas que foram junto para o caixão ----------
     alvo = defaultdict(set)

@@ -324,10 +324,15 @@ function abaJogadores(lista, partidas) {
             ["Tiros por acerto", s.acertos ? num(s.tiros / s.acertos, 1) : "–"]]),
          grupo("👑 Jogadas", [
             ["Primeira kill do round", s.primeiraKill], ["Rounds com 3 kills", s.multi3], ["Rounds com 4 kills", s.multi4],
-            ["Aces", s.multi5], ["MVPs", s.mvps], ["Kills na faca", s.killsFaca], ["Kills de zeus", s.killsZeus],
+            ["Aces", s.multi5], ["MVPs", s.mvps], ["Kills de sniper", s.killsSniper], ["Kills na faca", s.killsFaca], ["Kills de zeus", s.killsZeus],
             ["Noscopes", s.killsNoscope], ["Pela smoke", s.killsFumaca], ["Pela parede", s.killsParede],
             ["Matou cego", s.killsCego], ["Matou pulando", s.killsPulando],
             ["Bombas plantadas", s.plants], ["Bombas desarmadas", s.defuses]]),
+         grupo("Clutches ganhos", [
+            ["Total", clutches(s, "G"), clutches(s, "P")],
+            ...[1, 2, 3, 4, 5].map(n => ["1x" + n, s["clutchG" + n], s["clutchP" + n]]),
+         ].map(([rotulo, ganhos, perdidos]) =>
+            [rotulo, ganhos + perdidos ? `${num(ganhos)} de ${num(ganhos + perdidos)}` : "–"])),
          cartao("🔫 Kills por arma", armas.length ? barras : nota("Nenhuma kill ainda. Força."))),
    ];
 }

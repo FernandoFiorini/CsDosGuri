@@ -10,6 +10,9 @@
 
 const porPartida = chave => s => s[chave] / s.partidas;
 
+/* clutches(s, "G") soma os ganhos de 1x1 a 1x5; "P", os perdidos. */
+const clutches = (s, tipo) => [1, 2, 3, 4, 5].reduce((t, n) => t + s[`clutch${tipo}${n}`], 0);
+
 const TITULOS = [
    /* ---------- Vergonha ---------- */
    { tipo: "vergonha", nome: "Inimigo do próprio time", desc: "Aliados cegados por partida", valor: porPartida("cegouAliado"), unidade: "aliados/partida" },
@@ -20,6 +23,8 @@ const TITULOS = [
    { tipo: "vergonha", nome: "Levou pro caixão", desc: "Granadas no bolso na hora de morrer", valor: s => s.mortes ? s.granadasNoCaixao / s.mortes : 0, unidade: "granadas/morte", casas: 2 },
    { tipo: "vergonha", nome: "Abriu a porta do céu", desc: "Primeiro a morrer no round", valor: s => 100 * s.primeiraMorte / s.rounds, unidade: "% dos rounds" },
    { tipo: "vergonha", nome: "Regador de parede", desc: "Tiros dados para cada tiro que acerta", valor: s => s.acertos ? s.tiros / s.acertos : 0, unidade: "tiros por acerto" },
+   { tipo: "vergonha", nome: "Confia", desc: "Ficou sozinho e perdeu o round", valor: s => clutches(s, "P"), unidade: "clutches perdidos", um: "clutch perdido", casas: 0 },
+   { tipo: "vergonha", nome: "Nem viu de onde veio", desc: "Morreu cego de flash", valor: s => s.morreuCego, unidade: "mortes", um: "morte", casas: 0 },
    { tipo: "vergonha", nome: "Virou churrasco", desc: "Morreu no próprio molotov ou granada", valor: s => s.mortesPropriaGranada, unidade: "mortes", um: "morte", casas: 0 },
    { tipo: "vergonha", nome: "Corte rápido", desc: "Morreu na faca", valor: s => s.mortesFaca, unidade: "mortes", um: "morte", casas: 0 },
    { tipo: "vergonha", nome: "Abraçou a C4", desc: "Morreu na explosão da bomba", valor: s => s.mortesBomba, unidade: "explosões", um: "explosão", casas: 0 },
@@ -29,7 +34,9 @@ const TITULOS = [
    /* ---------- Glória ---------- */
    { tipo: "gloria", nome: "Mata mais que a fome", desc: "Melhor K/D", valor: s => s.kills / Math.max(s.mortes, 1), unidade: "de K/D", casas: 2 },
    { tipo: "gloria", nome: "Trator", desc: "Dano por round (ADR)", valor: s => s.dano / s.rounds, unidade: "de ADR" },
-   { tipo: "gloria", nome: "Só na testa", desc: "Kills com headshot", valor: s => s.kills ? 100 * s.hs / s.kills : 0, unidade: "% de HS", casas: 0 },
+   { tipo: "gloria", nome: "Mirinha chiclete", desc: "Kills com headshot", valor: s => s.kills ? 100 * s.hs / s.kills : 0, unidade: "% de HS", casas: 0 },
+   { tipo: "gloria", nome: "Fallen", desc: "Kills de sniper", valor: s => s.killsSniper, unidade: "kills", um: "kill", casas: 0 },
+   { tipo: "gloria", nome: "Deixa comigo", desc: "Ficou sozinho e ganhou o round", valor: s => clutches(s, "G"), unidade: "clutches ganhos", um: "clutch ganho", casas: 0 },
    { tipo: "gloria", nome: "Dono do sol", desc: "Inimigos cegados por partida", valor: porPartida("cegouInimigo"), unidade: "inimigos/partida" },
    { tipo: "gloria", nome: "Garçom", desc: "Assistências por partida", valor: porPartida("assists"), unidade: "assists/partida" },
    { tipo: "gloria", nome: "Primeiro na porrada", desc: "Faz a primeira kill do round", valor: s => 100 * s.primeiraKill / s.rounds, unidade: "% dos rounds" },
