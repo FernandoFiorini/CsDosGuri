@@ -13,7 +13,7 @@ description: Importa as demos novas de CS2 da pasta de replays para o site CS do
 
    Se `.venv` não existir, crie antes: `python -m venv .venv` e `.venv/Scripts/python -m pip install -r requirements.txt`.
 
-   O script lê só a pasta `replays` do CS2. `--publicar` faz commit e push apenas da pasta `dados/`; sem repositório remoto, ele avisa e não publica nada.
+   O script lê a pasta `dados/` do projeto e a `replays` do CS2, e abre sozinho `.dem.bz2`, `.dem.gz` e `.dem.zst`. `--publicar` faz commit e push apenas da pasta `dados/`; sem repositório remoto, ele avisa e não publica nada.
 
 2. Para cada partida nova, leia os números dela em `dados/partidas.json` (a mais recente vem primeiro).
 

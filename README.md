@@ -7,11 +7,11 @@ Estatísticas (e vergonhas) dos guris no CS2, tiradas direto das demos: K/D, fla
 1. Baixe a demo no CS2, em *Assistir → Suas partidas → Baixar*.
 2. Dê dois cliques em **`atualizar.bat`**.
 
-Só entram as demos da pasta de replays do CS2:
+Só entram as demos de duas pastas: a `dados/` deste projeto e a de replays do CS2:
 
 `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\replays`
 
-Para incluir uma demo da Faceit ou da Gamers Club, copie o arquivo para essa pasta (`.dem`, `.dem.zst`, `.dem.gz` ou `.dem.bz2`). A mesma partida repetida conta uma vez só. Depois de lida, a demo pode ser apagada: os números ficam em `dados/partidas.json`.
+Para incluir uma demo da Faceit ou da Gamers Club, ou uma demo que um amigo mandou, copie o arquivo para uma delas (`.dem`, `.dem.zst`, `.dem.gz` ou `.dem.bz2`). A mesma partida repetida conta uma vez só. Depois de lida, a demo pode ser apagada: os números ficam em `dados/partidas.json`.
 
 | Arquivo | O que faz |
 | ------- | --------- |

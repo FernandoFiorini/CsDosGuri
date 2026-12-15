@@ -45,8 +45,8 @@ def salvar(arquivo, dados, **opcoes):
 
 
 def pastas():
-    """Pasta de replays do CS2 (em qualquer biblioteca da Steam)."""
-    lista = []
+    """Pasta dados/ do projeto e a de replays do CS2 (em qualquer biblioteca da Steam)."""
+    lista = [RAIZ / "dados"]
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
@@ -84,6 +84,13 @@ def data_da_partida(arquivo):
     m = re.search(r"(20\d\d-\d\d-\d\d)__(\d\d)(\d\d)", arquivo.name)
     if m:
         return f"{m[1]}T{m[2]}:{m[3]}", False
+    # O número da partida da Valve embute o horário, uns 40 minutos à frente do .info
+    # (medido em 8 partidas; sobra um erro de uns 10 minutos).
+    m = re.search(r"(?:^|_)(\d{21})_", arquivo.name)
+    if m:
+        segundos = (int(m[1]) >> 31) - 2400
+        if 1_600_000_000 < segundos < 4_000_000_000:
+            return datetime.fromtimestamp(segundos).isoformat(timespec="minutes"), True
     return datetime.fromtimestamp(arquivo.stat().st_mtime).isoformat(timespec="minutes"), True
 
 
