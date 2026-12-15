@@ -36,7 +36,7 @@ const TITULOS = [
    { tipo: "gloria", nome: "Trator", desc: "Dano por round (ADR)", valor: s => s.dano / s.rounds, unidade: "de ADR" },
    { tipo: "gloria", nome: "Mirinha chiclete", desc: "Kills com headshot", valor: s => s.kills ? 100 * s.hs / s.kills : 0, unidade: "% de HS", casas: 0 },
    { tipo: "gloria", nome: "Fallen", desc: "Kills de sniper", valor: s => s.killsSniper, unidade: "kills", um: "kill", casas: 0 },
-   { tipo: "gloria", nome: "Deixa comigo", desc: "Ficou sozinho e ganhou o round", valor: s => clutches(s, "G"), unidade: "clutches ganhos", um: "clutch ganho", casas: 0 },
+   { tipo: "gloria", nome: "Fnx clutch monster", desc: "Ficou sozinho e ganhou o round", valor: s => clutches(s, "G"), unidade: "clutches ganhos", um: "clutch ganho", casas: 0 },
    { tipo: "gloria", nome: "Dono do sol", desc: "Inimigos cegados por partida", valor: porPartida("cegouInimigo"), unidade: "inimigos/partida" },
    { tipo: "gloria", nome: "Garçom", desc: "Assistências por partida", valor: porPartida("assists"), unidade: "assists/partida" },
    { tipo: "gloria", nome: "Primeiro na porrada", desc: "Faz a primeira kill do round", valor: s => 100 * s.primeiraKill / s.rounds, unidade: "% dos rounds" },
