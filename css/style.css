@@ -1,0 +1,148 @@
+/* Mesma família visual do Sorteador dos Guri */
+:root {
+    --ouro: #c8aa6e;
+    --texto: #f5f5f5;
+    --suave: #a3b1bf;
+    --linha: #27384b;
+    --card: rgba(13, 24, 36, 0.95);
+    --bom: #6fcf97;
+    --ruim: #f0836a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--texto);
+    background: #0b1420 radial-gradient(circle at top, #172d46 0%, #0b1420 45%, #050a10 100%) no-repeat fixed;
+}
+
+.container { max-width: 1100px; margin: 0 auto; padding: 30px 20px 40px; }
+header { text-align: center; margin-bottom: 26px; }
+
+h1 {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 36px;
+    color: var(--ouro);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.header-icon { width: 48px; height: 48px; border-radius: 50%; }
+header p, footer { color: var(--suave); }
+header p { margin: 8px 0 0; }
+footer { text-align: center; font-size: 14px; margin-top: 30px; }
+
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+
+/* Abas e filtro */
+.barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.abas, .escolha { display: flex; flex-wrap: wrap; gap: 6px; }
+.escolha { margin-bottom: 18px; }
+
+.aba {
+    background: var(--card);
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    padding: 8px 16px;
+    color: #b8c4d0;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.aba:hover { border-color: var(--ouro); color: var(--texto); }
+.aba.ativa { background: var(--ouro); border-color: var(--ouro); color: #0b1420; }
+.filtro { color: var(--suave); font-size: 14px; }
+.filtro select { margin-left: 6px; padding: 7px 10px; background: #09111a; color: var(--texto); border: 1px solid #304255; border-radius: 6px; }
+
+/* Cards */
+.card { background: var(--card); border: 1px solid var(--linha); border-radius: 12px; padding: 22px; margin-bottom: 20px; }
+.card h2 { margin: 0 0 14px; font-size: 20px; color: var(--ouro); }
+.nota { color: var(--suave); font-size: 13px; }
+p.nota { margin: 14px 0 0; }
+
+.blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.bloco { display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1px solid #22334a; border-radius: 10px; background: rgba(255, 255, 255, 0.03); }
+.bloco strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.bloco span { font-size: 14px; color: #cdd6df; }
+.bloco small { font-size: 12px; color: var(--suave); }
+
+/* Tabelas */
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px; text-align: right; border-bottom: 1px solid #1c2a3a; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: 13px; color: var(--suave); }
+th button { background: none; border: 0; padding: 0; font-weight: bold; }
+th button:hover, th[aria-sort] button { color: var(--ouro); }
+td.ativo { font-weight: bold; }
+.link-guri { background: none; border: 0; padding: 0; font-weight: bold; color: var(--texto); }
+.link-guri:hover { color: var(--ouro); text-decoration: underline; }
+.bom { color: var(--bom); font-weight: bold; }
+.ruim { color: var(--ruim); font-weight: bold; }
+.matriz th:not(:first-child), .matriz td:not(:first-child) { text-align: center; }
+.proprio { color: #5b6d80; }
+
+.taxa { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.taxa .trilho { width: 140px; border-radius: 4px; background: #1c2a3a; }
+.taxa .barra { border-radius: 4px; }
+.taxa strong { width: 46px; }
+
+/* Títulos */
+.titulos-grupos { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.titulos { margin: 0; padding: 0; list-style: none; }
+.titulos li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 11px 0; border-bottom: 1px solid #1c2a3a; }
+.titulos li:last-child { border-bottom: 0; padding-bottom: 0; }
+.titulos h3 { margin: 0; font-size: 15px; }
+.titulos p { margin: 3px 0 0; font-size: 13px; color: var(--suave); }
+.titulo-dono { flex: none; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; }
+.titulo-dono strong { color: var(--ouro); }
+.vago strong { color: var(--suave); font-weight: normal; }
+
+/* Jogador */
+.colunas { columns: 2; column-gap: 20px; }
+.colunas .card { break-inside: avoid; }
+.lista { margin: 0; }
+.lista div { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1c2a3a; }
+.lista div:last-child { border: 0; }
+.lista dt { color: #cdd6df; }
+.lista dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.barra-linha { display: grid; grid-template-columns: 110px 1fr 32px; align-items: center; gap: 10px; padding: 5px 0; font-size: 14px; }
+.barra-linha strong { text-align: right; }
+.trilho { height: 10px; }
+.trilho .barra { display: block; height: 100%; margin: 0; background: var(--ouro); border-radius: 0 4px 4px 0; }
+.forma { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 16px; }
+.forma .nota { margin-left: 6px; }
+.ponto { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; font-size: 13px; }
+.ponto, .selo { font-weight: bold; color: #0b1420; background: #9aa8b6; }
+.ponto.V, .selo.V { background: var(--bom); }
+.ponto.D, .selo.D { background: var(--ruim); }
+
+/* Partidas */
+.partida-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+.partida-topo h2 { margin: 0; }
+.partida-topo .nota { margin-left: auto; }
+.placar { font-size: 20px; font-weight: bold; }
+.selo { padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+
+.aviso { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 10px; background: var(--ouro); color: #0b1420; font-weight: bold; }
+
+@media (max-width: 700px) {
+    .container { padding: 20px 12px 30px; }
+    h1 { font-size: 26px; }
+    .header-icon { width: 36px; height: 36px; }
+    .card { padding: 16px; }
+    .colunas { columns: 1; }
+    .titulos-grupos { grid-template-columns: 1fr; gap: 0; }
+    .blocos { grid-template-columns: 1fr 1fr; }
+    .partida-topo .nota { margin-left: 0; width: 100%; }
+}

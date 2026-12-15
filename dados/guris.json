@@ -1,0 +1,8 @@
+{
+  "guris": [
+    { "id": "void", "nome": "Void", "steamids": ["76561198263365846"] },
+    { "id": "nardi", "nome": "Nardi", "steamids": ["76561198974373964"] },
+    { "id": "m4gr3x", "nome": "m4gr3x", "steamids": ["76561199086271539"] },
+    { "id": "bz0t", "nome": "bz0T", "steamids": ["76561199076940683"] }
+  ]
+}

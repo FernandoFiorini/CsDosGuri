@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>CS dos Guri</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="stylesheet" href="css/style.css?v=4">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1><img class="header-icon" src="icon.svg" alt="">CS dos Guri</h1>
+            <p id="subtitulo">Carregando partidas...</p>
+        </header>
+
+        <div class="barra">
+            <nav class="abas" id="abas" aria-label="Seções"></nav>
+            <label class="filtro">Onde
+                <select id="filtroOrigem"><option value="">Todas</option></select>
+            </label>
+        </div>
+
+        <main id="conteudo"></main>
+
+        <footer>
+            <p>Números tirados direto das demos. Reclamações: jogue melhor.</p>
+        </footer>
+    </div>
+    <div class="aviso" id="aviso" role="status" hidden></div>
+
+    <script src="js/titulos.js?v=3"></script>
+    <script src="js/app.js?v=4"></script>
+</body>
+
+</html>

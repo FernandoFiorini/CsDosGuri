@@ -1,0 +1,6 @@
+.venv/
+.cache/
+__pycache__/
+# Demos são enormes: ficam só neste PC
+*.dem
+*.dem.*
