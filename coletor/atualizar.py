@@ -205,10 +205,15 @@ def publicar():
         return False
     git("add", "--", "dados")
     if git("diff", "--cached", "--quiet", "--", "dados").returncode:
-        r = git("commit", "-m", "Atualiza estatísticas", "--", "dados")
+        r = git("commit", "-m", "Partidas " + datetime.now().strftime("%d/%m/%Y"), "--", "dados")
         if r.returncode:
             print("O commit falhou:\n" + r.stderr + r.stdout)
             return False
+    # Só faz push se tem commit que o GitHub ainda não tem (este ou um push que falhou antes).
+    pendentes = git("rev-list", "--count", "@{upstream}..HEAD")
+    if pendentes.returncode == 0 and pendentes.stdout.strip() == "0":
+        print("Nada novo para publicar: o site já está em dia.")
+        return True
     r = git("push")
     if r.returncode:
         print("O push falhou, nenhuma demo foi apagada:\n" + r.stderr)
