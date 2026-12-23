@@ -11,7 +11,9 @@ Só entram as demos de duas pastas: a `dados/` deste projeto e a de replays do C
 
 `C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\replays`
 
-Para incluir uma demo da Faceit ou da Gamers Club, ou uma demo que um amigo mandou, copie o arquivo para uma delas (`.dem`, `.dem.zst`, `.dem.gz` ou `.dem.bz2`). A mesma partida repetida conta uma vez só. Depois de lida, a demo pode ser apagada: os números ficam em `dados/partidas.json`.
+Para incluir uma demo da Faceit ou da Gamers Club, ou uma demo que um amigo mandou, copie o arquivo para uma delas (`.dem`, `.dem.zst`, `.dem.gz` ou `.dem.bz2`). A mesma partida repetida conta uma vez só.
+
+Depois de publicar, o `atualizar.bat` **apaga as demos** cujas partidas já estão no GitHub, para liberar espaço. Demos ignoradas (CS:GO antigo, sem nenhum guri) ficam. Os números ficam em `dados/partidas.json`; só que um número novo criado depois não chega às partidas de demos já apagadas.
 
 | Arquivo | O que faz |
 | ------- | --------- |

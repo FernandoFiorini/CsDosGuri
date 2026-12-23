@@ -1,7 +1,8 @@
 """Procura demos novas, lê e atualiza dados/partidas.json.
 
     python coletor/atualizar.py              lê as demos novas
-    python coletor/atualizar.py --publicar   lê e faz commit + push dos dados
+    python coletor/atualizar.py --publicar   lê, faz commit + push dos dados e apaga
+                                             as demos que já estão no site
     python coletor/atualizar.py --vigiar     fica de olho e repete sozinho
     python coletor/atualizar.py --tudo       relê todas as demos do zero
 """
@@ -198,18 +199,54 @@ def git(*args):
 
 
 def publicar():
+    """Commit + push de dados/. Devolve True se o GitHub ficou com os dados daqui."""
     if not git("remote").stdout.strip():
         print("Sem repositório no GitHub ainda: nada foi publicado (veja o README).")
-        return
+        return False
     git("add", "--", "dados")
     if git("diff", "--cached", "--quiet", "--", "dados").returncode:
         r = git("commit", "-m", "Atualiza estatísticas", "--", "dados")
         if r.returncode:
             print("O commit falhou:\n" + r.stderr + r.stdout)
-            return
+            return False
     r = git("push")
-    print("Publicado! O site atualiza em 1 ou 2 minutos." if r.returncode == 0
-          else "O push falhou:\n" + r.stderr)
+    if r.returncode:
+        print("O push falhou, nenhuma demo foi apagada:\n" + r.stderr)
+        return False
+    print("Publicado! O site atualiza em 1 ou 2 minutos.")
+    return True
+
+
+def apagar_publicadas(lidos):
+    """Apaga as demos cuja partida já está no GitHub. Ignoradas e alteradas ficam."""
+    r = git("show", "@{upstream}:dados/partidas.json")  # a cópia que está no GitHub
+    if r.returncode:
+        print("Não consegui ler os dados do GitHub: nenhuma demo foi apagada.")
+        return
+    no_site = {p["id"] for p in json.loads(r.stdout)["partidas"]}
+    apagadas, liberado = 0, 0
+    for chave, registro in lidos["arquivos"].items():
+        if registro.get("partida") not in no_site:
+            continue
+        caminho, tamanho, mtime = chave.rsplit("|", 2)
+        demo = Path(caminho)
+        try:
+            st = demo.stat()
+        except FileNotFoundError:
+            continue
+        # Só a mesma demo que foi lida: se o arquivo mudou, ele ainda não foi validado.
+        if st.st_size != int(tamanho) or int(st.st_mtime) != int(mtime):
+            continue
+        try:
+            demo.unlink()
+        except OSError as e:
+            print(f"   não consegui apagar {demo.name}: {e}")
+            continue
+        demo.with_name(demo.name + ".info").unlink(missing_ok=True)
+        apagadas += 1
+        liberado += st.st_size
+    if apagadas:
+        print(f"{apagadas} demo(s) já publicada(s) apagada(s): {liberado / 2**30:.1f} GB liberados.")
 
 
 def main():
@@ -223,15 +260,15 @@ def main():
     mudou, lidos, guris = atualizar(op.tudo)
     print(f"\n{mudou} partida(s) nova(s) ou atualizada(s).")
     mostrar_desconhecidos(lidos, guris)
-    if op.publicar:
-        publicar()
+    if op.publicar and publicar():
+        apagar_publicadas(lidos)
     if op.vigiar:
         print("\nDe olho nas demos novas. Ctrl+C para parar.")
         while True:
             time.sleep(INTERVALO)
-            mudou, *_ = atualizar()
-            if mudou and op.publicar:
-                publicar()
+            mudou, lidos, _ = atualizar()
+            if mudou and op.publicar and publicar():
+                apagar_publicadas(lidos)
 
 
 if __name__ == "__main__":
