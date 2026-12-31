@@ -157,6 +157,7 @@ function cartaoMapas(titulo, partidas, visao) {
 const COLUNAS = [
    ["nome", "Guri", g => g.nome, v => v],
    ["partidas", "Jogos", g => g.s.partidas, v => num(v)],
+   ["rounds", "Rounds", g => g.s.rounds, v => num(v)],
    ["win", "Vitórias", g => 100 * g.s.vitorias / g.s.partidas, v => num(v) + "%"],
    ["kd", "K/D", g => kd(g.s), v => num(v, 2)],
    ["kills", "K", g => g.s.kills, v => num(v)],
